@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0e1420">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="코골이 코치">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<title>코골이 코치</title>
+<style>
+  :root {
+    --bg: #0e1420;
+    --card: #1a2332;
+    --card-2: #223047;
+    --text: #e8edf5;
+    --muted: #8b98ad;
+    --accent: #7fb4ff;
+    --accent-dim: #2c4a75;
+    --good: #7fe3a8;
+    --ring-track: #2a3850;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    display: flex;
+    justify-content: center;
+    overscroll-behavior: none;
+  }
+  #app {
+    width: 100%;
+    max-width: 480px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+  }
+  .screen { display: none; flex: 1; flex-direction: column; }
+  .screen.active { display: flex; }
+
+  /* ---------- Home ---------- */
+  #home { justify-content: space-between; text-align: center; }
+  .home-top { padding-top: 8vh; }
+  .moon { font-size: 64px; }
+  h1 { font-size: 28px; font-weight: 700; margin-top: 16px; letter-spacing: -0.5px; }
+  .subtitle { color: var(--muted); margin-top: 8px; font-size: 15px; line-height: 1.5; }
+  .streak-card {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 20px;
+    margin: 32px 0;
+    display: flex;
+    justify-content: space-around;
+  }
+  .streak-item .num { font-size: 32px; font-weight: 700; color: var(--accent); }
+  .streak-item .num.done-today { color: var(--good); }
+  .streak-item .label { font-size: 13px; color: var(--muted); margin-top: 4px; }
+  .today-badge { font-size: 14px; color: var(--good); min-height: 20px; margin-bottom: 12px; }
+  .big-btn {
+    width: 100%;
+    padding: 20px;
+    font-size: 20px;
+    font-weight: 700;
+    border: none;
+    border-radius: 18px;
+    background: var(--accent);
+    color: #0a1220;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .big-btn:active { transform: scale(0.98); }
+  .routine-info { color: var(--muted); font-size: 13px; margin-top: 14px; }
+
+  /* ---------- Player ---------- */
+  #player { justify-content: space-between; text-align: center; }
+  .player-top { display: flex; justify-content: space-between; align-items: center; }
+  .step-label { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .icon-btn {
+    background: var(--card);
+    border: none;
+    color: var(--muted);
+    font-size: 15px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .progress-track {
+    height: 6px;
+    background: var(--ring-track);
+    border-radius: 3px;
+    margin-top: 14px;
+    overflow: hidden;
+  }
+  #progressFill { height: 100%; width: 0%; background: var(--accent); border-radius: 3px; transition: width 0.5s linear; }
+
+  .exercise-area { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 12px 0; }
+  #phaseTag {
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--muted);
+    min-height: 20px;
+  }
+  #phaseTag.prep { color: #ffd479; }
+  #exEmoji { font-size: 72px; margin: 18px 0 10px; }
+  #exName { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
+  #exInstruction { color: var(--muted); font-size: 16px; line-height: 1.6; margin-top: 12px; max-width: 320px; min-height: 78px; }
+
+  .timer-wrap { position: relative; width: 180px; height: 180px; margin-top: 20px; }
+  .timer-wrap svg { transform: rotate(-90deg); }
+  .ring-track { stroke: var(--ring-track); }
+  #ringFill { stroke: var(--accent); transition: stroke-dashoffset 1s linear; stroke-linecap: round; }
+  #ringFill.prep { stroke: #ffd479; }
+  #timeLeft {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 52px; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+
+  .player-bottom { }
+  #nextUp { color: var(--muted); font-size: 14px; min-height: 20px; margin-bottom: 14px; }
+  .player-controls { display: flex; gap: 12px; }
+  .ctrl-btn {
+    flex: 1;
+    padding: 16px;
+    font-size: 17px;
+    font-weight: 600;
+    border: none;
+    border-radius: 14px;
+    background: var(--card-2);
+    color: var(--text);
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .ctrl-btn.primary { background: var(--accent); color: #0a1220; flex: 2; }
+  .ctrl-btn:active { transform: scale(0.98); }
+
+  /* ---------- Done ---------- */
+  #done { justify-content: center; text-align: center; }
+  .done-emoji { font-size: 80px; }
+  #done h2 { font-size: 26px; margin-top: 20px; }
+  #doneStreak { color: var(--accent); font-size: 18px; margin-top: 12px; }
+  #done .subtitle { margin-bottom: 40px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Home -->
+  <section id="home" class="screen active">
+    <div class="home-top">
+      <div class="moon">🌙</div>
+      <h1>코골이 코치</h1>
+      <p class="subtitle">자기 전 8분, 혀와 목 근육을 단련해서<br>코골이를 줄여요</p>
+      <div class="streak-card">
+        <div class="streak-item">
+          <div class="num" id="streakNum">0</div>
+          <div class="label">연속 일수</div>
+        </div>
+        <div class="streak-item">
+          <div class="num" id="totalNum">0</div>
+          <div class="label">총 완료</div>
+        </div>
+      </div>
+    </div>
+    <div class="home-bottom">
+      <div class="today-badge" id="todayBadge"></div>
+      <button class="big-btn" id="startBtn">오늘 운동 시작</button>
+      <div class="routine-info" id="routineInfo"></div>
+    </div>
+  </section>
+
+  <!-- Player -->
+  <section id="player" class="screen">
+    <div>
+      <div class="player-top">
+        <span class="step-label" id="stepLabel">1 / 9</span>
+        <button class="icon-btn" id="exitBtn">그만하기</button>
+      </div>
+      <div class="progress-track"><div id="progressFill"></div></div>
+    </div>
+    <div class="exercise-area">
+      <div id="phaseTag"></div>
+      <div id="exEmoji">👅</div>
+      <div id="exName"></div>
+      <p id="exInstruction"></p>
+      <div class="timer-wrap">
+        <svg width="180" height="180" viewBox="0 0 180 180">
+          <circle class="ring-track" cx="90" cy="90" r="82" fill="none" stroke-width="8"/>
+          <circle id="ringFill" cx="90" cy="90" r="82" fill="none" stroke-width="8"
+                  stroke-dasharray="515.2" stroke-dashoffset="0"/>
+        </svg>
+        <div id="timeLeft">0</div>
+      </div>
+    </div>
+    <div class="player-bottom">
+      <div id="nextUp"></div>
+      <div class="player-controls">
+        <button class="ctrl-btn" id="skipBtn">건너뛰기</button>
+        <button class="ctrl-btn primary" id="pauseBtn">일시정지</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Done -->
+  <section id="done" class="screen">
+    <div class="done-emoji">✨</div>
+    <h2>오늘 운동 완료!</h2>
+    <div id="doneStreak"></div>
+    <p class="subtitle">꾸준함이 근육을 만들어요.<br>내일 밤에 또 만나요.</p>
+    <button class="big-btn" id="homeBtn">홈으로</button>
+  </section>
+
+</div>
+
+<script>
+// ---------- 운동 루틴 정의 ----------
+// 구강인두 근육 운동(oropharyngeal exercises) 기반 — 코골이 완화에
+// 임상 근거가 있는 혀·연구개·볼 운동으로 구성 (총 약 8분)
+const ROUTINE = [
+  { emoji: "🫁", name: "준비 호흡", dur: 30,
+    inst: "편하게 앉거나 서서, 코로 4초 들이쉬고 입으로 6초 천천히 내쉬세요. 어깨 힘을 빼세요." },
+  { emoji: "👅", name: "혀 밀어올리기", dur: 60,
+    inst: "혀 전체를 입천장에 강하게 밀착시켜 밀어 올리세요. 10초 유지하고 잠깐 쉬고, 반복하세요." },
+  { emoji: "🔄", name: "혀 쓸어내리기", dur: 60,
+    inst: "혀끝을 윗니 뒤에 대고, 입천장을 따라 뒤쪽으로 천천히 쓸어내리세요. 계속 반복하세요." },
+  { emoji: "😛", name: "혀 내밀기", dur: 60,
+    inst: "혀를 최대한 앞으로 쭉 내밀고, 턱 끝 방향 → 코 방향으로 번갈아 뻗으세요. 5초씩 유지하세요." },
+  { emoji: "🔊", name: "혀 클릭", dur: 45,
+    inst: "혀를 입천장에 붙였다가 '딱' 소리 나게 떼세요. 리듬 있게 계속 반복하세요." },
+  { emoji: "😮", name: "'아–' 발성", dur: 60,
+    inst: "입을 크게 벌리고 '아–' 소리를 내면서 목젖(연구개)을 위로 들어 올리세요. 5초씩 반복하세요." },
+  { emoji: "🗣️", name: "모음 발성", dur: 60,
+    inst: "아 · 에 · 이 · 오 · 우를 입 모양을 크게 하며 또박또박 반복해서 발음하세요." },
+  { emoji: "☝️", name: "볼 저항 운동", dur: 60,
+    inst: "손가락으로 볼 안쪽을 바깥으로 밀고, 볼 근육으로 손가락을 밀어내세요. 좌우 번갈아 하세요." },
+  { emoji: "🌬️", name: "마무리 코호흡", dur: 60,
+    inst: "입을 다물고 코로만 천천히 깊게 호흡하세요. 잠자리에 들 준비를 하며 몸을 이완하세요." },
+];
+const PREP_SEC = 5;
+const CIRC = 2 * Math.PI * 82; // ring circumference
+
+// ---------- 상태 저장 ----------
+const store = {
+  load() {
+    try { return JSON.parse(localStorage.getItem("snore-coach") || "{}"); }
+    catch { return {}; }
+  },
+  save(data) { localStorage.setItem("snore-coach", JSON.stringify(data)); },
+};
+
+function dateKey(d = new Date()) {
+  // 새벽 3시까지는 "전날 밤"으로 취급 (자정 넘겨 운동해도 어제 streak 유지)
+  const shifted = new Date(d.getTime() - 3 * 3600 * 1000);
+  return shifted.getFullYear() + "-" +
+    String(shifted.getMonth() + 1).padStart(2, "0") + "-" +
+    String(shifted.getDate()).padStart(2, "0");
+}
+
+function calcStreak(days) {
+  if (!days || days.length === 0) return 0;
+  const set = new Set(days);
+  let streak = 0;
+  let cursor = new Date();
+  if (!set.has(dateKey(cursor))) cursor = new Date(cursor.getTime() - 86400 * 1000);
+  while (set.has(dateKey(cursor))) {
+    streak++;
+    cursor = new Date(cursor.getTime() - 86400 * 1000);
+  }
+  return streak;
+}
+
+// ---------- 화면 전환 ----------
+const screens = { home: el("home"), player: el("player"), done: el("done") };
+function el(id) { return document.getElementById(id); }
+function show(name) {
+  Object.values(screens).forEach(s => s.classList.remove("active"));
+  screens[name].classList.add("active");
+}
+
+// ---------- 홈 렌더 ----------
+function renderHome() {
+  const data = store.load();
+  const days = data.days || [];
+  const streak = calcStreak(days);
+  el("streakNum").textContent = streak;
+  el("totalNum").textContent = days.length;
+  const doneToday = days.includes(dateKey());
+  el("streakNum").classList.toggle("done-today", doneToday);
+  el("todayBadge").textContent = doneToday ? "오늘 운동 완료 ✓" : "";
+  el("startBtn").textContent = doneToday ? "한 번 더 하기" : "오늘 운동 시작";
+  const totalSec = ROUTINE.reduce((a, e) => a + e.dur + PREP_SEC, 0);
+  el("routineInfo").textContent =
+    `${ROUTINE.length}개 동작 · 약 ${Math.round(totalSec / 60)}분`;
+}
+
+// ---------- 사운드 & 진동 ----------
+let audioCtx = null;
+function beep(freq = 880, ms = 150, when = 0) {
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const t = audioCtx.currentTime + when;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.frequency.value = freq;
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + ms / 1000);
+    osc.start(t); osc.stop(t + ms / 1000);
+  } catch {}
+}
+function buzz(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+
+// ---------- 화면 꺼짐 방지 ----------
+let wakeLock = null;
+async function acquireWakeLock() {
+  try { wakeLock = await navigator.wakeLock?.request("screen"); } catch {}
+}
+function releaseWakeLock() { wakeLock?.release?.(); wakeLock = null; }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && player.running) acquireWakeLock();
+});
+
+// ---------- 플레이어 ----------
+const player = {
+  idx: 0, phase: "prep", left: 0, running: false, timer: null,
+
+  start() {
+    this.idx = 0;
+    this.running = true;
+    show("player");
+    acquireWakeLock();
+    this.enterPrep();
+  },
+
+  enterPrep() {
+    this.phase = "prep";
+    this.left = PREP_SEC;
+    this.renderExercise();
+    this.tickRender();
+    this.run();
+  },
+
+  enterMain() {
+    this.phase = "main";
+    this.left = ROUTINE[this.idx].dur;
+    beep(880, 180); beep(1320, 180, 0.2);
+    buzz([80, 60, 80]);
+    this.tickRender();
+    this.run();
+  },
+
+  run() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.tick(), 1000);
+  },
+
+  tick() {
+    this.left--;
+    if (this.left <= 0) {
+      clearInterval(this.timer);
+      if (this.phase === "prep") { this.enterMain(); return; }
+      this.next();
+      return;
+    }
+    if (this.phase === "main" && this.left <= 3) beep(660, 90);
+    this.tickRender();
+  },
+
+  next() {
+    this.idx++;
+    if (this.idx >= ROUTINE.length) { this.finish(); return; }
+    this.enterPrep();
+  },
+
+  skip() {
+    clearInterval(this.timer);
+    this.next();
+  },
+
+  togglePause() {
+    if (!this.running) return;
+    if (this.timer) {
+      clearInterval(this.timer); this.timer = null;
+      el("pauseBtn").textContent = "계속하기";
+    } else {
+      this.run();
+      el("pauseBtn").textContent = "일시정지";
+    }
+  },
+
+  exit() {
+    clearInterval(this.timer); this.timer = null;
+    this.running = false;
+    releaseWakeLock();
+    renderHome();
+    show("home");
+  },
+
+  finish() {
+    this.running = false;
+    releaseWakeLock();
+    beep(880, 200); beep(1100, 200, 0.25); beep(1320, 350, 0.5);
+    buzz([120, 80, 120, 80, 200]);
+    const data = store.load();
+    const days = data.days || [];
+    const today = dateKey();
+    if (!days.includes(today)) days.push(today);
+    store.save({ ...data, days });
+    el("doneStreak").textContent = `🔥 연속 ${calcStreak(days)}일째`;
+    show("done");
+  },
+
+  renderExercise() {
+    const ex = ROUTINE[this.idx];
+    el("stepLabel").textContent = `${this.idx + 1} / ${ROUTINE.length}`;
+    el("exEmoji").textContent = ex.emoji;
+    el("exName").textContent = ex.name;
+    el("exInstruction").textContent = ex.inst;
+    el("progressFill").style.width = (this.idx / ROUTINE.length * 100) + "%";
+    const nxt = ROUTINE[this.idx + 1];
+    el("nextUp").textContent = nxt ? `다음: ${nxt.emoji} ${nxt.name}` : "마지막 동작이에요";
+    el("pauseBtn").textContent = "일시정지";
+  },
+
+  tickRender() {
+    const total = this.phase === "prep" ? PREP_SEC : ROUTINE[this.idx].dur;
+    el("timeLeft").textContent = this.left;
+    el("phaseTag").textContent = this.phase === "prep" ? "준비" : "운동 중";
+    el("phaseTag").className = this.phase === "prep" ? "prep" : "";
+    const ring = el("ringFill");
+    ring.classList.toggle("prep", this.phase === "prep");
+    ring.style.strokeDashoffset = CIRC * (1 - this.left / total);
+  },
+};
+
+// ---------- 이벤트 ----------
+el("startBtn").addEventListener("click", () => player.start());
+el("exitBtn").addEventListener("click", () => player.exit());
+el("skipBtn").addEventListener("click", () => player.skip());
+el("pauseBtn").addEventListener("click", () => player.togglePause());
+el("homeBtn").addEventListener("click", () => { renderHome(); show("home"); });
+
+renderHome();
+if (location.hash === "#demo") player.start();
+
+// ---------- PWA ----------
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
