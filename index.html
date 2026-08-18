@@ -110,7 +110,16 @@
   #phaseTag.prep { color: #ffd479; }
   #exEmoji { font-size: 72px; margin: 18px 0 10px; }
   #exName { font-size: 26px; font-weight: 700; letter-spacing: -0.5px; }
-  #exInstruction { color: var(--muted); font-size: 16px; line-height: 1.6; margin-top: 12px; max-width: 320px; min-height: 78px; }
+  #exInstruction { color: var(--muted); font-size: 15px; line-height: 1.55; margin-top: 10px; max-width: 320px; min-height: 48px; }
+  #stepCue {
+    font-size: 21px;
+    font-weight: 700;
+    margin-top: 14px;
+    min-height: 30px;
+    color: var(--accent);
+    letter-spacing: -0.3px;
+  }
+  #stepCue.rest { color: #ffd479; }
 
   .timer-wrap { position: relative; width: 180px; height: 180px; margin-top: 20px; }
   .timer-wrap svg { transform: rotate(-90deg); }
@@ -190,6 +199,7 @@
       <div id="exEmoji">👅</div>
       <div id="exName"></div>
       <p id="exInstruction"></p>
+      <div id="stepCue"></div>
       <div class="timer-wrap">
         <svg width="180" height="180" viewBox="0 0 180 180">
           <circle class="ring-track" cx="90" cy="90" r="82" fill="none" stroke-width="8"/>
@@ -223,26 +233,58 @@
 // ---------- 운동 루틴 정의 ----------
 // 구강인두 근육 운동(oropharyngeal exercises) 기반 — 코골이 완화에
 // 임상 근거가 있는 혀·연구개·볼 운동으로 구성 (총 약 8분)
+//
+// type "reps": steps(유지/쉬기 인터벌)를 reps회 반복 — 화면이 매 스텝을 따로 안내
+// type "flow": 정해진 시간 동안 연속 동작
 const ROUTINE = [
-  { emoji: "🫁", name: "준비 호흡", dur: 30,
-    inst: "편하게 앉거나 서서, 코로 4초 들이쉬고 입으로 6초 천천히 내쉬세요. 어깨 힘을 빼세요." },
-  { emoji: "👅", name: "혀 밀어올리기", dur: 60,
-    inst: "혀 전체를 입천장에 강하게 밀착시켜 밀어 올리세요. 10초 유지하고 잠깐 쉬고, 반복하세요." },
-  { emoji: "🔄", name: "혀 쓸어내리기", dur: 60,
+  { emoji: "🫁", name: "준비 호흡", type: "reps", reps: 3,
+    inst: "편하게 앉거나 서서 어깨 힘을 빼세요. 화면에 맞춰 호흡하세요.",
+    steps: [
+      { label: "코로 들이쉬기", sec: 4 },
+      { label: "입으로 내쉬기", sec: 6, rest: true },
+    ] },
+  { emoji: "👅", name: "혀 밀어올리기", type: "reps", reps: 5,
+    inst: "혀 전체를 입천장에 강하게 밀착시켜 밀어 올린 채 버티세요.",
+    steps: [
+      { label: "입천장에 밀어붙이기", sec: 10 },
+      { label: "힘 빼고 쉬기", sec: 4, rest: true },
+    ] },
+  { emoji: "🔄", name: "혀 쓸어내리기", type: "flow", dur: 60,
     inst: "혀끝을 윗니 뒤에 대고, 입천장을 따라 뒤쪽으로 천천히 쓸어내리세요. 계속 반복하세요." },
-  { emoji: "😛", name: "혀 내밀기", dur: 60,
-    inst: "혀를 최대한 앞으로 쭉 내밀고, 턱 끝 방향 → 코 방향으로 번갈아 뻗으세요. 5초씩 유지하세요." },
-  { emoji: "🔊", name: "혀 클릭", dur: 45,
+  { emoji: "😛", name: "혀 내밀기", type: "reps", reps: 4,
+    inst: "혀를 최대한 앞으로 쭉 내밀고, 방향에 맞춰 뻗은 채 버티세요.",
+    steps: [
+      { label: "턱 끝 방향으로", sec: 5 },
+      { label: "코 방향으로", sec: 5 },
+      { label: "힘 빼고 쉬기", sec: 3, rest: true },
+    ] },
+  { emoji: "🔊", name: "혀 클릭", type: "flow", dur: 45,
     inst: "혀를 입천장에 붙였다가 '딱' 소리 나게 떼세요. 리듬 있게 계속 반복하세요." },
-  { emoji: "😮", name: "'아–' 발성", dur: 60,
-    inst: "입을 크게 벌리고 '아–' 소리를 내면서 목젖(연구개)을 위로 들어 올리세요. 5초씩 반복하세요." },
-  { emoji: "🗣️", name: "모음 발성", dur: 60,
+  { emoji: "😮", name: "'아–' 발성", type: "reps", reps: 6,
+    inst: "입을 크게 벌리고 '아–' 소리를 내면서 목젖(연구개)을 위로 들어 올리세요.",
+    steps: [
+      { label: "'아–' 소리내기", sec: 5 },
+      { label: "쉬기", sec: 3, rest: true },
+    ] },
+  { emoji: "🗣️", name: "모음 발성", type: "flow", dur: 60,
     inst: "아 · 에 · 이 · 오 · 우를 입 모양을 크게 하며 또박또박 반복해서 발음하세요." },
-  { emoji: "☝️", name: "볼 저항 운동", dur: 60,
-    inst: "손가락으로 볼 안쪽을 바깥으로 밀고, 볼 근육으로 손가락을 밀어내세요. 좌우 번갈아 하세요." },
-  { emoji: "🌬️", name: "마무리 코호흡", dur: 60,
-    inst: "입을 다물고 코로만 천천히 깊게 호흡하세요. 잠자리에 들 준비를 하며 몸을 이완하세요." },
+  { emoji: "☝️", name: "볼 저항 운동", type: "reps", reps: 2,
+    inst: "손가락으로 볼 안쪽을 바깥으로 밀고, 볼 근육으로 손가락을 밀어내며 버티세요.",
+    steps: [
+      { label: "왼쪽 볼 밀어내기", sec: 10 },
+      { label: "오른쪽 볼 밀어내기", sec: 10 },
+      { label: "힘 빼고 쉬기", sec: 4, rest: true },
+    ] },
+  { emoji: "🌬️", name: "마무리 코호흡", type: "reps", reps: 4,
+    inst: "입을 다물고 코로만 호흡하세요. 잠자리에 들 준비를 하며 몸을 이완하세요.",
+    steps: [
+      { label: "코로 들이쉬기", sec: 4 },
+      { label: "코로 내쉬기", sec: 6, rest: true },
+    ] },
 ];
+function exDuration(ex) {
+  return ex.type === "flow" ? ex.dur : ex.reps * ex.steps.reduce((a, s) => a + s.sec, 0);
+}
 const PREP_SEC = 5;
 const CIRC = 2 * Math.PI * 82; // ring circumference
 
@@ -295,7 +337,7 @@ function renderHome() {
   el("streakNum").classList.toggle("done-today", doneToday);
   el("todayBadge").textContent = doneToday ? "오늘 운동 완료 ✓" : "";
   el("startBtn").textContent = doneToday ? "한 번 더 하기" : "오늘 운동 시작";
-  const totalSec = ROUTINE.reduce((a, e) => a + e.dur + PREP_SEC, 0);
+  const totalSec = ROUTINE.reduce((a, e) => a + exDuration(e) + PREP_SEC, 0);
   el("routineInfo").textContent =
     `${ROUTINE.length}개 동작 · 약 ${Math.round(totalSec / 60)}분`;
 }
@@ -329,7 +371,7 @@ document.addEventListener("visibilitychange", () => {
 
 // ---------- 플레이어 ----------
 const player = {
-  idx: 0, phase: "prep", left: 0, running: false, timer: null,
+  idx: 0, phase: "prep", left: 0, rep: 1, stepIdx: 0, running: false, timer: null,
 
   start() {
     this.idx = 0;
@@ -347,11 +389,35 @@ const player = {
     this.run();
   },
 
-  enterMain() {
-    this.phase = "main";
-    this.left = ROUTINE[this.idx].dur;
+  startMain() {
+    const ex = ROUTINE[this.idx];
+    if (ex.type === "flow") {
+      this.phase = "flow";
+      this.left = ex.dur;
+    } else {
+      this.phase = "step";
+      this.rep = 1;
+      this.stepIdx = 0;
+      this.left = ex.steps[0].sec;
+    }
     beep(880, 180); beep(1320, 180, 0.2);
     buzz([80, 60, 80]);
+    this.tickRender();
+    this.run();
+  },
+
+  advanceStep() {
+    const ex = ROUTINE[this.idx];
+    this.stepIdx++;
+    if (this.stepIdx >= ex.steps.length) {
+      this.rep++;
+      this.stepIdx = 0;
+      if (this.rep > ex.reps) { this.next(); return; }
+    }
+    const step = ex.steps[this.stepIdx];
+    this.left = step.sec;
+    if (step.rest) { beep(520, 200); buzz(60); }
+    else { beep(880, 140); beep(1320, 140, 0.16); buzz([70, 50, 70]); }
     this.tickRender();
     this.run();
   },
@@ -361,15 +427,24 @@ const player = {
     this.timer = setInterval(() => this.tick(), 1000);
   },
 
+  segTotal() {
+    const ex = ROUTINE[this.idx];
+    if (this.phase === "prep") return PREP_SEC;
+    if (this.phase === "flow") return ex.dur;
+    return ex.steps[this.stepIdx].sec;
+  },
+
   tick() {
     this.left--;
     if (this.left <= 0) {
       clearInterval(this.timer);
-      if (this.phase === "prep") { this.enterMain(); return; }
+      if (this.phase === "prep") { this.startMain(); return; }
+      if (this.phase === "step") { this.advanceStep(); return; }
       this.next();
       return;
     }
-    if (this.phase === "main" && this.left <= 3) beep(660, 90);
+    // 긴 구간(8초 이상)만 끝나기 3초 전 카운트다운 비프
+    if (this.phase !== "prep" && this.segTotal() >= 8 && this.left <= 3) beep(660, 90);
     this.tickRender();
   },
 
@@ -430,12 +505,30 @@ const player = {
   },
 
   tickRender() {
-    const total = this.phase === "prep" ? PREP_SEC : ROUTINE[this.idx].dur;
+    const ex = ROUTINE[this.idx];
+    const total = this.segTotal();
     el("timeLeft").textContent = this.left;
-    el("phaseTag").textContent = this.phase === "prep" ? "준비" : "운동 중";
+
+    let tag, cue = "", cueRest = false, amber = false;
+    if (this.phase === "prep") {
+      tag = "준비"; amber = true;
+      cue = ex.type === "reps" ? `${ex.reps}회 반복해요` : "";
+    } else if (this.phase === "flow") {
+      tag = "운동 중";
+    } else {
+      const step = ex.steps[this.stepIdx];
+      tag = `${this.rep} / ${ex.reps}회`;
+      cue = step.label;
+      cueRest = !!step.rest;
+      amber = cueRest;
+    }
+    el("phaseTag").textContent = tag;
     el("phaseTag").className = this.phase === "prep" ? "prep" : "";
+    const cueEl = el("stepCue");
+    cueEl.textContent = cue;
+    cueEl.className = cueRest || this.phase === "prep" ? "rest" : "";
     const ring = el("ringFill");
-    ring.classList.toggle("prep", this.phase === "prep");
+    ring.classList.toggle("prep", amber);
     ring.style.strokeDashoffset = CIRC * (1 - this.left / total);
   },
 };
