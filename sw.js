@@ -1,5 +1,5 @@
 // 캐시 버전 — 배포마다 올려야 기존 사용자에게 갱신이 전파됨
-const CACHE = "snore-coach-v3";
+const CACHE = "snore-coach-v4";
 const ASSETS = [
   "./",
   "./index.html",

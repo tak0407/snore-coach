@@ -78,6 +78,7 @@
   }
   .big-btn:active { transform: scale(0.98); }
   .routine-info { color: var(--muted); font-size: 13px; margin-top: 14px; }
+  #todayList { color: var(--muted); font-size: 12px; line-height: 1.6; margin-top: 6px; opacity: 0.85; }
   .resume-btn { margin-top: 10px; background: var(--card-2); color: var(--text); }
   .medical-note {
     margin-top: 16px;
@@ -229,6 +230,7 @@
       <button class="big-btn" id="startBtn">오늘 운동 시작</button>
       <button class="big-btn resume-btn" id="resumeBtn" hidden>이어서 하기</button>
       <div class="routine-info" id="routineInfo"></div>
+      <div id="todayList"></div>
       <details class="medical-note">
         <summary>운동 전 확인</summary>
         <p>이 루틴은 코골이 완화에 도움을 줄 수 있는 보조 운동이며 의료 진단이나 치료를 대신하지 않습니다. 통증이나 어지러움이 생기면 중단하세요.</p>
@@ -284,20 +286,33 @@
 </div>
 
 <script>
-// ---------- 운동 루틴 정의 ----------
+// ---------- 운동 풀 정의 ----------
 // 구강인두 근육 운동(oropharyngeal exercises) 기반 — 코골이 완화에
 // 관련 연구의 혀·연구개·볼 운동을 참고한 간편 루틴 (구성·용량은 연구 프로토콜과 다름)
 //
+// 매일 루틴 = 고정(준비 호흡) + 혀 2 + 발성 2 + 볼/입술 1 + 고정(마무리 코호흡)
+// 날짜를 시드로 뽑아서 같은 날엔 같은 조합, 날이 바뀌면 다른 조합이 나온다.
+//
 // type "reps": steps(유지/쉬기 인터벌)를 reps회 반복 — 화면이 매 스텝을 따로 안내
 // type "flow": 정해진 시간 동안 연속 동작
-const ROUTINE = [
-  { emoji: "🫁", name: "준비 호흡", motion: "breathe", type: "reps", reps: 3,
-    inst: "편하게 앉거나 서서 어깨 힘을 빼세요. 화면에 맞춰 호흡하세요.",
-    tip: "어깨가 들썩이지 않고 배가 편안히 움직이면 좋아요.",
-    steps: [
-      { label: "코로 들이쉬기", sec: 4 },
-      { label: "입으로 내쉬기", sec: 6, rest: true },
-    ] },
+const FIXED_OPEN = {
+  emoji: "🫁", name: "준비 호흡", motion: "breathe", type: "reps", reps: 3,
+  inst: "편하게 앉거나 서서 어깨 힘을 빼세요. 화면에 맞춰 호흡하세요.",
+  tip: "어깨가 들썩이지 않고 배가 편안히 움직이면 좋아요.",
+  steps: [
+    { label: "코로 들이쉬기", sec: 4 },
+    { label: "입으로 내쉬기", sec: 6, rest: true },
+  ] };
+const FIXED_CLOSE = {
+  emoji: "🌬️", name: "마무리 코호흡", motion: "breathe", type: "reps", reps: 4,
+  inst: "입을 다물고 코로만 호흡하세요. 잠자리에 들 준비를 하며 몸을 이완하세요.",
+  tip: "코가 막히거나 숨쉬기 어렵다면 억지로 계속하지 마세요.",
+  steps: [
+    { label: "코로 들이쉬기", sec: 4 },
+    { label: "코로 내쉬기", sec: 6, rest: true },
+  ] };
+
+const TONGUE_POOL = [
   { emoji: "👅", name: "혀 밀어올리기", motion: "up", type: "reps", reps: 5,
     inst: "혀 전체를 입천장에 강하게 밀착시켜 밀어 올린 채 버티세요.",
     tip: "혀끝뿐 아니라 혀 가운데와 뒤쪽까지 닿게 해보세요.",
@@ -319,6 +334,24 @@ const ROUTINE = [
   { emoji: "🔊", name: "혀 클릭", motion: "sound", type: "flow", dur: 45,
     inst: "혀를 입천장에 붙였다가 '딱' 소리 나게 떼세요. 리듬 있게 계속 반복하세요.",
     tip: "입술보다 혀가 입천장에서 떨어지며 소리가 나야 해요." },
+  { emoji: "👇", name: "혀 바닥 누르기", motion: "up", type: "reps", reps: 5,
+    inst: "혀끝을 아랫니 뒤에 댄 채, 혀 전체를 입 바닥으로 강하게 눌러 내리세요.",
+    tip: "혀 뒤쪽까지 아래로 누르는 느낌이 나야 해요.",
+    steps: [
+      { label: "입 바닥으로 누르기", sec: 10 },
+      { label: "힘 빼고 쉬기", sec: 4, rest: true },
+    ] },
+  { emoji: "😝", name: "혀 좌우 뻗기", motion: "side", type: "reps", reps: 4,
+    inst: "혀를 내밀어 왼쪽·오른쪽 입꼬리 방향으로 번갈아 최대한 뻗으세요.",
+    tip: "고개는 그대로 두고 혀만 움직여요.",
+    steps: [
+      { label: "왼쪽으로 뻗기", sec: 5 },
+      { label: "오른쪽으로 뻗기", sec: 5 },
+      { label: "힘 빼고 쉬기", sec: 3, rest: true },
+    ] },
+];
+
+const VOICE_POOL = [
   { emoji: "😮", name: "'아–' 발성", motion: "sound", type: "reps", reps: 6,
     inst: "입을 크게 벌리고 '아–' 소리를 내면서 목젖(연구개)을 위로 들어 올리세요.",
     tip: "거울로 목 안쪽이 위로 들리는지 확인해보세요.",
@@ -329,6 +362,19 @@ const ROUTINE = [
   { emoji: "🗣️", name: "모음 발성", motion: "sound", type: "flow", dur: 60,
     inst: "아 · 에 · 이 · 오 · 우를 입 모양을 크게 하며 또박또박 반복해서 발음하세요.",
     tip: "각 모음의 입 모양 차이가 분명하도록 천천히 발음해요." },
+  { emoji: "🫧", name: "가글 소리내기", motion: "sound", type: "reps", reps: 5,
+    inst: "물 없이 가글하듯 '가르르–' 소리를 내며 목 안쪽을 진동시키세요.",
+    tip: "고개를 젖히면 어지러울 수 있어요. 소리만으로 충분해요.",
+    steps: [
+      { label: "'가르르–' 소리내기", sec: 5 },
+      { label: "쉬기", sec: 3, rest: true },
+    ] },
+  { emoji: "🎵", name: "허밍", motion: "sound", type: "flow", dur: 45,
+    inst: "입을 다물고 '음–' 허밍하며 목과 코에 울림을 만드세요. 음 높낮이를 바꿔가며 계속하세요.",
+    tip: "코 주변이 찌르르 울리면 잘 되고 있는 거예요." },
+];
+
+const CHEEK_POOL = [
   { emoji: "☝️", name: "볼 저항 운동", motion: "side", type: "reps", reps: 2,
     inst: "손을 깨끗이 씻고 손가락으로 볼 안쪽을 바깥으로 미세요. 볼 근육으로 손가락을 밀어내며 버티세요.",
     tip: "이를 악물지 말고 볼 근육에만 힘을 모아보세요.",
@@ -337,26 +383,50 @@ const ROUTINE = [
       { label: "오른쪽 볼 밀어내기", sec: 10 },
       { label: "힘 빼고 쉬기", sec: 4, rest: true },
     ] },
-  { emoji: "🌬️", name: "마무리 코호흡", motion: "breathe", type: "reps", reps: 4,
-    inst: "입을 다물고 코로만 호흡하세요. 잠자리에 들 준비를 하며 몸을 이완하세요.",
-    tip: "코가 막히거나 숨쉬기 어렵다면 억지로 계속하지 마세요.",
+  { emoji: "🎈", name: "볼 공기 옮기기", motion: "side", type: "flow", dur: 45,
+    inst: "입에 공기를 가득 머금고, 좌우 볼로 번갈아 천천히 옮기세요. 입술은 꼭 다문 채로요.",
+    tip: "공기가 새지 않게 버티면 입술 힘도 같이 길러져요." },
+  { emoji: "😗", name: "오므리기 · 미소", motion: "forward", type: "reps", reps: 4,
+    inst: "입술을 앞으로 꽉 오므렸다가, 입꼬리를 당겨 활짝 미소 지으세요.",
+    tip: "이는 물지 말고 입술과 볼 근육만 움직여요.",
     steps: [
-      { label: "코로 들이쉬기", sec: 4 },
-      { label: "코로 내쉬기", sec: 6, rest: true },
+      { label: "입술 오므리기", sec: 5 },
+      { label: "활짝 미소", sec: 5 },
+      { label: "힘 빼고 쉬기", sec: 3, rest: true },
     ] },
 ];
+
 function exDuration(ex) {
   return ex.type === "flow" ? ex.dur : ex.reps * ex.steps.reduce((a, s) => a + s.sec, 0);
 }
 const PREP_SEC = 5;
 const CIRC = 2 * Math.PI * 82; // ring circumference
-const TOTAL_SEC = ROUTINE.reduce((a, e) => a + exDuration(e) + PREP_SEC, 0);
-const TOTAL_ACTIVE_SEC = ROUTINE.reduce((a, e) => a + (
-  e.type === "flow"
-    ? e.dur
-    : e.reps * e.steps.filter(s => !s.rest).reduce((sum, s) => sum + s.sec, 0)
-), 0);
 const COMPLETION_RATIO = 0.8;
+
+// ---------- 오늘의 루틴 조합 ----------
+function dayIndex(key) {
+  const [y, m, d] = key.split("-").map(Number);
+  return Math.floor(Date.UTC(y, m - 1, d) / 86400000);
+}
+let ROUTINE = [], ROUTINE_KEY = "", TOTAL_SEC = 0, TOTAL_ACTIVE_SEC = 0;
+function setRoutine(key) {
+  if (key === ROUTINE_KEY) return;
+  // 등간격 로테이션: 같은 날짜 = 같은 조합, 인접일은 항상 다른 조합,
+  // 카테고리 안에서 모든 운동이 장기적으로 균등하게 나온다.
+  // 두 번째 픽의 오프셋 (1 + day % (n-1))은 n을 못 넘으므로 첫 픽과 절대 겹치지 않는다.
+  const day = dayIndex(key);
+  const t1 = TONGUE_POOL[day % 6], t2 = TONGUE_POOL[(day + 1 + day % 5) % 6];
+  const v1 = VOICE_POOL[day % 4], v2 = VOICE_POOL[(day + 1 + day % 3) % 4];
+  const c1 = CHEEK_POOL[day % 3];
+  ROUTINE = [FIXED_OPEN, t1, v1, t2, c1, v2, FIXED_CLOSE];
+  ROUTINE_KEY = key;
+  TOTAL_SEC = ROUTINE.reduce((a, e) => a + exDuration(e) + PREP_SEC, 0);
+  TOTAL_ACTIVE_SEC = ROUTINE.reduce((a, e) => a + (
+    e.type === "flow"
+      ? e.dur
+      : e.reps * e.steps.filter(s => !s.rest).reduce((sum, s) => sum + s.sec, 0)
+  ), 0);
+}
 
 // ---------- 상태 저장 ----------
 const store = {
@@ -403,6 +473,7 @@ function show(name) {
 
 // ---------- 홈 렌더 ----------
 function renderHome() {
+  setRoutine(dateKey());
   const data = store.load();
   const days = data.days || [];
   const streak = calcStreak(days);
@@ -413,6 +484,8 @@ function renderHome() {
   el("todayBadge").textContent = doneToday ? "오늘 운동 완료 ✓" : "";
   el("startBtn").textContent = doneToday ? "한 번 더 하기" : "오늘 운동 시작";
   el("routineInfo").textContent = `${ROUTINE.length}개 동작 · 약 ${Math.round(TOTAL_SEC / 60)}분`;
+  el("todayList").textContent = "오늘의 조합: " +
+    ROUTINE.slice(1, -1).map(ex => `${ex.emoji} ${ex.name}`).join(" · ");
   const session = data.session;
   el("resumeBtn").hidden = !session || Date.now() - session.savedAt > 12 * 3600 * 1000;
 }
@@ -460,6 +533,7 @@ const player = {
 
   start() {
     unlockAudio();
+    setRoutine(dateKey());
     this.idx = 0;
     this.phase = "prep";
     this.rep = 1;
@@ -476,13 +550,20 @@ const player = {
   restore(saved) {
     if (!saved || Date.now() - saved.savedAt > 12 * 3600 * 1000) return this.start();
     unlockAudio();
-    this.idx = saved.idx;
-    this.phase = saved.phase;
-    this.rep = saved.rep;
-    this.stepIdx = saved.stepIdx;
+    // 세션이 시작된 날의 루틴을 복원 (새벽 3시 경계를 넘겨도 같은 조합 유지)
+    setRoutine(saved.routineKey || dateKey());
+    this.idx = Math.min(saved.idx, ROUTINE.length - 1);
+    const ex = ROUTINE[this.idx];
+    // 구버전 세션(루틴 조합이 달랐던 시절) 대비 방어: 인덱스를 현재 루틴 범위로 클램프
+    this.phase = saved.phase === "prep" ? "prep" : (ex.type === "flow" ? "flow" : "step");
+    this.rep = ex.type === "reps" ? Math.min(saved.rep, ex.reps) : 1;
+    this.stepIdx = ex.type === "reps" ? Math.min(saved.stepIdx, ex.steps.length - 1) : 0;
     this.activeMs = saved.activeMs || 0;
     this.skipped = saved.skipped || 0;
-    this.remainingMs = Math.max(1000, saved.remainingMs || 1000);
+    this.remainingMs = Math.min(
+      Math.max(1000, saved.remainingMs || 1000),
+      this.segTotal() * 1000
+    );
     this.left = Math.ceil(this.remainingMs / 1000);
     this.running = true;
     this.paused = true;
@@ -670,6 +751,7 @@ const player = {
     data.session = {
       idx: this.idx, phase: this.phase, rep: this.rep, stepIdx: this.stepIdx,
       remainingMs, activeMs: this.activeMs, skipped: this.skipped, savedAt: Date.now(),
+      routineKey: ROUTINE_KEY,
     };
     store.save(data);
   },
