@@ -681,6 +681,7 @@ const player = {
     this.paused = true;
     this.timer = null;
     this.deadline = 0;
+    this.snapRing = true; // 복원 직후 링이 0에서 차오르는 애니메이션 방지
     show("player");
     this.renderExercise();
     el("exEmoji").classList.add("is-paused");
@@ -692,6 +693,8 @@ const player = {
     this.left = sec;
     this.remainingMs = sec * 1000;
     this.deadline = Date.now() + this.remainingMs;
+    // 새 구간 진입: 링을 애니메이션 없이 즉시 가득 찬 상태로 (되감기는 혼동을 준다)
+    this.snapRing = true;
   },
 
   enterPrep() {
@@ -931,7 +934,15 @@ const player = {
     cueEl.className = cueRest || this.phase === "prep" ? "rest" : "";
     const ring = el("ringFill");
     ring.classList.toggle("prep", amber);
-    ring.style.strokeDashoffset = CIRC * (1 - this.left / total);
+    if (this.snapRing) {
+      ring.style.transition = "none";
+      ring.style.strokeDashoffset = CIRC * (1 - this.left / total);
+      void ring.getBoundingClientRect(); // 강제 리플로우 — transition 복원 전에 스냅 확정
+      ring.style.transition = "";
+      this.snapRing = false;
+    } else {
+      ring.style.strokeDashoffset = CIRC * (1 - this.left / total);
+    }
   },
 };
 
